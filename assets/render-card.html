@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1200, height=675, initial-scale=1" />
+<title>GoBull.ai Waitlist</title>
+<style>
+  :root {
+    --bg: #060607;
+    --surface: #0e0e11;
+    --surface-2: #141418;
+    --border: #25252b;
+    --orange: #ff6600;
+    --orange-soft: rgba(255, 102, 0, 0.16);
+    --gold: #fed79d;
+    --green: #1bc058;
+    --red: #ff5b5b;
+    --text: #f5f5f7;
+    --muted: #9a9aa3;
+    --dim: #6c6c75;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 1200px;
+    height: 675px;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .canvas {
+    position: relative;
+    width: 1200px;
+    height: 675px;
+    padding: 32px 52px 36px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background:
+      radial-gradient(640px 420px at 88% 12%, rgba(255, 102, 0, 0.18), rgba(255, 102, 0, 0) 68%),
+      radial-gradient(500px 360px at 14% 92%, rgba(27, 192, 88, 0.09), rgba(27, 192, 88, 0) 70%),
+      linear-gradient(180deg, #070709 0%, #050506 100%);
+  }
+
+  /* Subtle financial coordinate grid */
+  .grid-overlay {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.032) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.032) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse 90% 85% at 50% 45%, #000 35%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 90% 85% at 50% 45%, #000 35%, transparent 100%);
+    pointer-events: none;
+  }
+
+  /* Crisp outer frame hairline */
+  .frame-border {
+    position: absolute;
+    inset: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 18px;
+    pointer-events: none;
+  }
+
+  .topbar, .main, .footer {
+    position: relative;
+    z-index: 2;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-mark {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #ff7b1f 0%, #ff5500 100%);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 6px 24px rgba(255, 102, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+
+  .brand-name {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--text);
+  }
+
+  .brand-name span {
+    color: var(--orange);
+  }
+
+  .live-pill {
+    margin-left: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: rgba(255, 102, 0, 0.12);
+    border: 1px solid rgba(255, 102, 0, 0.38);
+    color: var(--gold);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 10px rgba(27, 192, 88, 0.9);
+  }
+
+  .top-handle {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-family: Menlo, monospace;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .top-handle strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .sep {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #3a3a44;
+  }
+
+  /* Main asymmetric split */
+  .main {
+    display: grid;
+    grid-template-columns: 1.16fr 0.84fr;
+    gap: 44px;
+    align-items: center;
+    flex: 1;
+    padding: 12px 0 10px;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: Menlo, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    color: var(--orange);
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+
+  .eyebrow-bar {
+    width: 24px;
+    height: 2px;
+    background: var(--orange);
+    display: inline-block;
+  }
+
+  h1 {
+    font-size: 64px;
+    line-height: 1.01;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    margin-bottom: 20px;
+  }
+
+  h1 .line-accent {
+    display: block;
+    background: linear-gradient(90deg, #ff7a1a 0%, #ff6600 42%, #fed79d 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .subcopy {
+    font-size: 20px;
+    line-height: 1.46;
+    color: #b4b4bd;
+    max-width: 560px;
+    font-weight: 450;
+    margin-bottom: 34px;
+  }
+
+  .subcopy strong {
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  /* Open hairline reward strip (no nested card soup) */
+  .metrics-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid var(--border);
+    padding-top: 22px;
+    gap: 24px;
+  }
+
+  .metric {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    border-right: 1px solid rgba(255, 255, 255, 0.07);
+    padding-right: 16px;
+  }
+
+  .metric:last-child {
+    border-right: none;
+    padding-right: 0;
+  }
+
+  .metric-val {
+    font-family: "DIN Alternate", "Avenir Next", sans-serif;
+    font-size: 38px;
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .metric-val.green { color: var(--green); }
+  .metric-val.gold { color: var(--gold); }
+  .metric-val.white { color: var(--text); }
+
+  .metric-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.01em;
+  }
+
+  .metric-sub {
+    font-family: Menlo, monospace;
+    font-size: 11px;
+    color: var(--dim);
+  }
+
+  /* Right comparison panel */
+  .panel {
+    background: linear-gradient(180deg, #111115 0%, #0b0b0e 100%);
+    border: 1px solid #2b2b33;
+    border-radius: 20px;
+    padding: 18px 22px 15px;
+    box-shadow:
+      0 24px 60px rgba(0, 0, 0, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  .compare-old {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
+  }
+
+  .compare-tag {
+    font-family: Menlo, monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--dim);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .compare-old-text {
+    font-size: 14.5px;
+    color: #9e8a8a;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+
+  .old-badge {
+    flex-shrink: 0;
+    font-family: Menlo, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--red);
+    background: rgba(255, 91, 91, 0.1);
+    border: 1px solid rgba(255, 91, 91, 0.28);
+    padding: 4px 10px;
+    border-radius: 8px;
+  }
+
+  .gobull-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 2px;
+  }
+
+  .gobull-header-title {
+    font-family: Menlo, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--orange);
+    text-transform: uppercase;
+  }
+
+  .pool-pill {
+    font-family: Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--gold);
+    background: rgba(254, 215, 157, 0.1);
+    border: 1px solid rgba(254, 215, 157, 0.28);
+    padding: 3px 9px;
+    border-radius: 6px;
+  }
+
+  .rows {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7.5px 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.055);
+  }
+
+  .row-k {
+    font-size: 14px;
+    color: #c8c8d0;
+    font-weight: 500;
+  }
+
+  .row-v {
+    font-family: Menlo, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .row-v.green { color: var(--green); }
+  .row-v.gold { color: var(--gold); }
+  .row-v.orange { color: var(--orange); }
+
+  /* Sparkline area */
+  .spark-wrap {
+    margin-top: 4px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+  }
+
+  .spark-legend {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: Menlo, monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    margin-bottom: 6px;
+  }
+
+  .leg-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+  }
+
+  .swatch {
+    width: 10px;
+    height: 3px;
+    border-radius: 2px;
+    display: inline-block;
+  }
+
+  /* Footer bar */
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+  }
+
+  .tickers {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: Menlo, monospace;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .ticker {
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: #121216;
+    border: 1px solid #26262d;
+    color: #dadadf;
+    font-weight: 600;
+  }
+
+  .cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 18px;
+    border-radius: 11px;
+    background: linear-gradient(90deg, #ff6600 0%, #ff7f24 100%);
+    color: #09090b;
+    font-size: 14.5px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    box-shadow: 0 8px 28px rgba(255, 102, 0, 0.35);
+  }
+
+  .cta span.url {
+    font-family: Menlo, monospace;
+    font-size: 13px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.16);
+  }
+</style>
+</head>
+<body>
+  <div class="canvas">
+    <div class="grid-overlay"></div>
+    <div class="frame-border"></div>
+
+    <!-- Top Header -->
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 16.5L9.5 11L13.5 14.5L20 7.5" stroke="#09090b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M14.5 7.5H20V13" stroke="#09090b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M4 6.5C5.2 4.5 7.2 3.8 8.5 4.2" stroke="#09090b" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="brand-name">GoBull<span>.ai</span></div>
+        <div class="live-pill">
+          <span class="live-dot"></span>
+          <span>Waitlist Open · $300K Pool</span>
+        </div>
+      </div>
+
+      <div class="top-handle">
+        <span>@GoBull_AI</span>
+        <span class="sep"></span>
+        <strong>gobull.ai/waitlist</strong>
+      </div>
+    </div>
+
+    <!-- Main Split -->
+    <div class="main">
+      <div class="hero-left">
+        <div class="eyebrow">
+          <span class="eyebrow-bar"></span>
+          <span>80,000+ Traders Already Joined</span>
+        </div>
+
+        <h1>
+          Fees take a cut.
+          <span class="line-accent">GoBull pays it back.</span>
+        </h1>
+
+        <p class="subcopy">
+          One shared balance for <strong>US stocks, crypto, and prediction markets</strong> — with up to <strong>2% real onchain StockBack</strong> and live smart-money signals on one screen.
+        </p>
+
+        <div class="metrics-strip">
+          <div class="metric">
+            <div class="metric-val green"><span style="font-size:18px; font-weight:700; color:#8ce5ab; margin-right:3px; vertical-align:middle;">≤</span>2%</div>
+            <div class="metric-label">Onchain StockBack</div>
+            <div class="metric-sub">Up to, every trade</div>
+          </div>
+          <div class="metric">
+            <div class="metric-val gold">$300K</div>
+            <div class="metric-label">Waitlist Prize Pool</div>
+            <div class="metric-sub">Mystery Stock Box</div>
+          </div>
+          <div class="metric">
+            <div class="metric-val white">$90</div>
+            <div class="metric-label">3 Months Pro Free</div>
+            <div class="metric-sub">Arb &amp; whale signals</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="compare-old">
+          <div>
+            <div class="compare-tag">Every Other App</div>
+            <div class="compare-old-text">Fees eat every fill. Positions split across 3+ apps while moves happen.</div>
+          </div>
+          <div class="old-badge">− FEE DRAG</div>
+        </div>
+
+        <div class="gobull-header">
+          <span class="gobull-header-title">GoBull.ai Early Bird</span>
+          <span class="pool-pill">20% Referral Rebate</span>
+        </div>
+
+        <div class="rows">
+          <div class="row">
+            <span class="row-k">Trade Rebate</span>
+            <span class="row-v green">+Up to 2% StockBack</span>
+          </div>
+          <div class="row">
+            <span class="row-k">Unified Markets</span>
+            <span class="row-v">Stocks · Crypto · Events</span>
+          </div>
+          <div class="row">
+            <span class="row-k">Alpha Feed</span>
+            <span class="row-v orange">Whale &amp; Arb Signals</span>
+          </div>
+          <div class="row">
+            <span class="row-k">Join Bonus</span>
+            <span class="row-v gold">Free Mystery Stock Box</span>
+          </div>
+          <div class="row">
+            <span class="row-k">Hourly Draws</span>
+            <span class="row-v gold">Flash Stock Drops</span>
+          </div>
+        </div>
+
+        <div class="spark-wrap">
+          <div class="spark-legend">
+            <span class="leg-item"><span class="swatch" style="background:#ff6600;"></span>StockBack Value (Illustrative)</span>
+            <span class="leg-item"><span class="swatch" style="background:#ff5b5b; opacity:0.65;"></span>Fee Drag</span>
+          </div>
+          <svg width="100%" height="50" viewBox="0 0 380 50" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="gbFill" x1="0" y1="0" x2="0" y2="50" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ff6600" stop-opacity="0.34"/>
+                <stop offset="100%" stop-color="#ff6600" stop-opacity="0"/>
+              </linearGradient>
+              <linearGradient id="gbLine" x1="0" y1="0" x2="380" y2="0" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ff6600"/>
+                <stop offset="55%" stop-color="#fed79d"/>
+                <stop offset="100%" stop-color="#1bc058"/>
+              </linearGradient>
+            </defs>
+            <!-- subtle baseline -->
+            <line x1="0" y1="30" x2="380" y2="30" stroke="rgba(255,255,255,0.09)" stroke-width="1"/>
+            <!-- fee drag declining dashed line -->
+            <path d="M2 30 C 85 33, 170 38, 255 43 C 310 46, 345 47, 378 48" stroke="#ff5b5b" stroke-opacity="0.72" stroke-width="2" stroke-dasharray="4 5" stroke-linecap="round"/>
+            <!-- StockBack rising curve -->
+            <path d="M2 30 C 75 28, 145 23, 215 16 C 280 9, 325 6, 378 4 L 378 50 L 2 50 Z" fill="url(#gbFill)"/>
+            <path d="M2 30 C 75 28, 145 23, 215 16 C 280 9, 325 6, 378 4" stroke="url(#gbLine)" stroke-width="2.8" stroke-linecap="round"/>
+            <circle cx="375" cy="4.2" r="4" fill="#1bc058"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer Bar -->
+    <div class="footer">
+      <div class="tickers">
+        <span>FROM $1</span>
+        <span class="ticker">$NVDA</span>
+        <span class="ticker">$AAPL</span>
+        <span class="ticker">$BTC</span>
+        <span class="ticker">GOLD</span>
+        <span class="ticker">PREDICTIONS</span>
+      </div>
+
+      <div class="cta">
+        <span>Claim Mystery Stock Box →</span>
+        <span class="url">gobull.ai/waitlist</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
